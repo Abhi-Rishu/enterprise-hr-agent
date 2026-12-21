@@ -1,5 +1,6 @@
+from dataclasses import dataclass
 from typing import Annotated
-from backend.app.core.authorization import ensure_permissions
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import (
@@ -8,18 +9,31 @@ from fastapi.security import (
 )
 from sqlalchemy.orm import Session
 
+from backend.app.core.authorization import (
+    ensure_permissions,
+)
 from backend.app.core.security import (
     InvalidAccessToken,
-    decode_access_token,
+    decode_session_access_token,
 )
 from backend.app.db.session import get_db
 from backend.app.services.auth_service import (
     AuthenticatedPrincipal,
     load_authenticated_user,
 )
+from backend.app.services.session_service import (
+    SessionService,
+)
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+@dataclass(frozen=True)
+class AuthenticatedSession:
+
+    principal: AuthenticatedPrincipal
+    session_id: UUID
 
 
 def unauthorized() -> HTTPException:
@@ -34,13 +48,13 @@ def unauthorized() -> HTTPException:
     )
 
 
-def get_current_user(
+def get_authenticated_session(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None,
         Depends(bearer_scheme),
     ],
     db: Annotated[Session, Depends(get_db)],
-) -> AuthenticatedPrincipal:
+) -> AuthenticatedSession:
 
     if credentials is None:
         raise unauthorized()
@@ -49,19 +63,54 @@ def get_current_user(
         raise unauthorized()
 
     try:
-        user_id = decode_access_token(
-            credentials.credentials
+
+        user_id, session_id = (
+            decode_session_access_token(
+                credentials.credentials
+            )
         )
 
     except InvalidAccessToken:
         raise unauthorized() from None
 
-    principal = load_authenticated_user(db, user_id)
+    if not SessionService.is_session_active(
+        db=db,
+        user_id=user_id,
+        session_id=session_id,
+    ):
+        raise unauthorized()
+
+    principal = load_authenticated_user(
+        db,
+        user_id,
+    )
 
     if principal is None:
         raise unauthorized()
 
-    return principal
+    return AuthenticatedSession(
+        principal=principal,
+        session_id=session_id,
+    )
+
+
+def get_current_user(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+    db: Annotated[Session, Depends(get_db)],
+) -> AuthenticatedPrincipal:
+
+    authenticated_session = (
+        get_authenticated_session(
+            credentials=credentials,
+            db=db,
+        )
+    )
+
+    return authenticated_session.principal
+
 
 def require_permissions(*permissions: str):
 

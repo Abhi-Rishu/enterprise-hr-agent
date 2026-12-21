@@ -9,6 +9,9 @@ import jwt
 
 from backend.app.core.config import settings
 
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
+
 
 # ==========================================================
 # Password hashing configuration
@@ -184,17 +187,15 @@ def get_jwt_signing_key() -> str:
 # Generate access token
 # ==========================================================
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(
+    user_id: int,
+    session_id: UUID | None = None,
+) -> str:
 
-    if (
-        not isinstance(user_id, int)
-        or isinstance(user_id, bool)
-        or user_id <= 0
-    ):
-
+    if type(user_id) is not int or user_id <= 0:
         raise ValueError("Invalid user ID.")
 
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
 
     payload = {
         "sub": str(user_id),
@@ -206,13 +207,16 @@ def create_access_token(user_id: int) -> str:
             minutes=settings.jwt_access_token_minutes
         ),
         "jti": str(uuid4()),
-        "token_type": "access"
+        "token_type": "access",
     }
+
+    if session_id is not None:
+        payload["sid"] = str(session_id)
 
     return jwt.encode(
         payload,
         get_jwt_signing_key(),
-        algorithm=JWT_ALGORITHM
+        algorithm="HS256",
     )
 
 
@@ -278,3 +282,39 @@ def decode_access_token(token: str) -> int:
         raise InvalidAccessToken("Invalid token subject.")
 
     return user_id
+
+def decode_session_access_token(
+    token: str,
+) -> tuple[int, UUID]:
+
+    user_id = decode_access_token(token)
+
+    signing_key = get_jwt_signing_key()
+
+    try:
+
+        payload = jwt.decode(
+            token,
+            signing_key,
+            algorithms=["HS256"],
+            issuer=settings.jwt_issuer,
+            audience=settings.jwt_audience,
+            options={
+                "require": ["sid"],
+            },
+        )
+
+        session_id = UUID(payload["sid"])
+
+    except (
+        jwt.InvalidTokenError,
+        ValueError,
+        TypeError,
+        AttributeError,
+    ) as exc:
+
+        raise InvalidAccessToken(
+            "Invalid access token."
+        ) from exc
+
+    return user_id, session_id

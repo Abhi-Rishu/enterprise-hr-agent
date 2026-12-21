@@ -25,7 +25,10 @@ from backend.app.services.auth_service import (
 
 
 @pytest.fixture
-def access_context(monkeypatch):
+def access_context(
+    monkeypatch,
+    committed_session_factory,
+):
 
     monkeypatch.setattr(
         settings,
@@ -79,8 +82,13 @@ def access_context(monkeypatch):
             assert principal is not None
 
             principals[role_name] = principal
+            session_credentials = (
+            committed_session_factory(principal)
+)
+
             tokens[role_name] = create_access_token(
-                user_id
+                user_id=user_id,
+                session_id=session_credentials.session_id,
             )
 
         own_employee_id = (
