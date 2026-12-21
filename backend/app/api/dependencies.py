@@ -1,4 +1,5 @@
 from typing import Annotated
+from backend.app.core.authorization import ensure_permissions
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import (
@@ -61,3 +62,21 @@ def get_current_user(
         raise unauthorized()
 
     return principal
+
+def require_permissions(*permissions: str):
+
+    def permission_dependency(
+        current_user: Annotated[
+            AuthenticatedPrincipal,
+            Depends(get_current_user),
+        ],
+    ) -> AuthenticatedPrincipal:
+
+        ensure_permissions(
+            current_user,
+            *permissions,
+        )
+
+        return current_user
+
+    return permission_dependency

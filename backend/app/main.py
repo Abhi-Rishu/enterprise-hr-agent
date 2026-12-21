@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from backend.app.api.v1.auth import router as auth_router
 from backend.app.core.config import settings
-
+from backend.app.core.authorization import AuthorizationDenied
 
 app = FastAPI(
     title=settings.app_name,
@@ -50,3 +50,20 @@ def health_check():
         "status": "healthy",
         "version": settings.app_version,
     }
+
+@app.exception_handler(AuthorizationDenied)
+async def authorization_error_handler(
+    request: Request,
+    exc: AuthorizationDenied,
+):
+
+    return JSONResponse(
+        status_code=403,
+        content={
+            "detail": "You do not have permission "
+                      "to perform this action."
+        },
+        headers={
+            "Cache-Control": "no-store",
+        },
+    )
