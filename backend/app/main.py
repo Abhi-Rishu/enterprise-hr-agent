@@ -5,6 +5,9 @@ from fastapi.responses import JSONResponse
 from backend.app.api.v1.auth import router as auth_router
 from backend.app.core.config import settings
 from backend.app.core.authorization import AuthorizationDenied
+from backend.app.api.v1.employees import (
+    router as employee_router,
+)
 
 app = FastAPI(
     title=settings.app_name,
@@ -15,6 +18,11 @@ app = FastAPI(
 
 app.include_router(
     auth_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    employee_router,
     prefix="/api/v1",
 )
 
