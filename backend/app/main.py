@@ -1,0 +1,52 @@
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from backend.app.api.v1.auth import router as auth_router
+from backend.app.core.config import settings
+
+
+app = FastAPI(
+    title=settings.app_name,
+    description="Enterprise HR and Workforce Intelligence API",
+    version=settings.app_version,
+)
+
+
+app.include_router(
+    auth_router,
+    prefix="/api/v1",
+)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    request: Request,
+    exc: RequestValidationError,
+):
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": "Invalid request data."
+        },
+    )
+
+
+@app.get("/", tags=["General"])
+def root():
+
+    return {
+        "application": settings.app_name,
+        "version": settings.app_version,
+        "message": "Welcome to WorkforceIQ AI",
+    }
+
+
+@app.get("/health", tags=["Health"])
+def health_check():
+
+    return {
+        "status": "healthy",
+        "version": settings.app_version,
+    }
