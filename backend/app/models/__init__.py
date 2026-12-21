@@ -28,6 +28,10 @@ from backend.app.models.document import (
 from backend.app.models.conversation import ConversationThread
 from backend.app.models.approval import ApprovalRequest
 from backend.app.models.audit import AuditLog
+from backend.app.models.auth_session import (
+    auth_sessions,
+    refresh_tokens,
+)
 
 
 __all__ = [

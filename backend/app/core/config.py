@@ -9,6 +9,7 @@ from pydantic_settings import (
 )
 
 from sqlalchemy import URL
+from pydantic import Field
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -49,6 +50,11 @@ class Settings(BaseSettings):
         ge=1,
         le=60
     )
+    jwt_refresh_token_days: int = Field(
+    default=7,
+    ge=1,
+    le=30,
+)
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
