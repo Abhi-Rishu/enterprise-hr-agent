@@ -11,6 +11,9 @@ from backend.app.api.v1.employees import (
 from backend.app.api.v1.attendance import (
     router as attendance_router,
 )
+from backend.app.api.v1.leave import (
+    router as leave_router,
+)
 
 app = FastAPI(
     title=settings.app_name,
@@ -30,6 +33,10 @@ app.include_router(
 )
 app.include_router(
     attendance_router,
+    prefix="/api/v1",
+)
+app.include_router(
+    leave_router,
     prefix="/api/v1",
 )
 
