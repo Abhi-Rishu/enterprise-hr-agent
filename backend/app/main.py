@@ -8,6 +8,9 @@ from backend.app.core.authorization import AuthorizationDenied
 from backend.app.api.v1.employees import (
     router as employee_router,
 )
+from backend.app.api.v1.attendance import (
+    router as attendance_router,
+)
 
 app = FastAPI(
     title=settings.app_name,
@@ -23,6 +26,10 @@ app.include_router(
 
 app.include_router(
     employee_router,
+    prefix="/api/v1",
+)
+app.include_router(
+    attendance_router,
     prefix="/api/v1",
 )
 
