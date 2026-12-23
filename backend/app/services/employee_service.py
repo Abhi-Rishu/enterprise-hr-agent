@@ -6,11 +6,16 @@ from backend.app.core.access_policies import (
 )
 from backend.app.core.authorization import (
     AuthorizationDenied,
+    ensure_permissions,
 )
+from backend.app.core.permissions import PermissionCode
 from backend.app.repositories.employee_repository import (
     EmployeeRepository,
 )
 from backend.app.schemas.employee import (
+    DepartmentSummary,
+    EmployeeDirectoryQuery,
+    EmployeeDirectoryResponse,
     EmployeeProfileResponse,
 )
 from backend.app.services.auth_service import (
@@ -67,4 +72,38 @@ class EmployeeService:
             db=db,
             principal=principal,
             employee_id=principal.employee_id,
+        )
+
+    @staticmethod
+    def search_employees(
+        db: Session,
+        principal: AuthenticatedPrincipal,
+        filters: EmployeeDirectoryQuery,
+    ) -> EmployeeDirectoryResponse:
+
+        ensure_permissions(
+            principal,
+            PermissionCode.EMPLOYEE_READ_ALL,
+        )
+
+        return EmployeeRepository.search_employees(
+            db=db,
+            filters=filters,
+        )
+
+    @staticmethod
+    def get_department_summary(
+        db: Session,
+        principal: AuthenticatedPrincipal,
+    ) -> list[DepartmentSummary]:
+
+        ensure_permissions(
+            principal,
+            PermissionCode.EMPLOYEE_READ_ALL,
+        )
+
+        return (
+            EmployeeRepository.get_department_summary(
+                db=db,
+            )
         )
