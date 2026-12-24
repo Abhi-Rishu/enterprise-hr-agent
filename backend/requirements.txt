@@ -1,3 +1,4 @@
+
 fastapi
 uvicorn
 pydantic-settings
@@ -6,13 +7,14 @@ sqlalchemy
 pg8000
 alembic
 faker
+pgvector==0.5.1
 
 langchain
 langgraph
 langchain-google-genai
 mcp
 
+PyJWT
+
 pytest
-httpxpgvector==0.5.1
-PyJWT
-PyJWT
+httpx
