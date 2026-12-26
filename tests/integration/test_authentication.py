@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 import pytest
+import os
 
 from fastapi import HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials
@@ -42,7 +43,19 @@ def auth_context(monkeypatch):
 
     assert url.host in {"localhost", "127.0.0.1"}
     assert url.database == "workforceiq"
-    assert url.port == 5433
+
+    test_db_mode = os.getenv(
+        "WORKFORCEIQ_TEST_DB_MODE",
+        "windows",
+    )
+
+    expected_ports = {
+        "windows": 5433,
+        "docker": 5432,
+    }
+
+    assert test_db_mode in expected_ports
+    assert url.port == expected_ports[test_db_mode]
 
     engine = create_engine(
         url,

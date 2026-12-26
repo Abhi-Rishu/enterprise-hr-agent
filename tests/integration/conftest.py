@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import create_engine, delete
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
-
+import os
 from backend.app.db.session import (
     SessionLocal,
     engine,
@@ -33,7 +33,18 @@ def committed_session_factory():
         }
 
         assert url.database == "workforceiq"
-        assert url.port == 5433
+        test_db_mode = os.getenv(
+    "WORKFORCEIQ_TEST_DB_MODE",
+    "windows",
+    )
+
+    expected_ports = {
+        "windows": 5433,
+        "docker": 5432,
+    }
+
+    assert test_db_mode in expected_ports
+    assert url.port == expected_ports[test_db_mode]
 
     created_session_ids = []
 

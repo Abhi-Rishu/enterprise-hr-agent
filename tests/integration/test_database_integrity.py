@@ -2,7 +2,7 @@ from datetime import date, datetime, UTC
 from decimal import Decimal
 from hashlib import sha256
 from uuid import uuid4
-
+import os
 import pytest
 
 from sqlalchemy import (
@@ -61,13 +61,27 @@ def connection():
 
     url = get_migration_url()
 
+    test_db_mode = os.getenv(
+        "WORKFORCEIQ_TEST_DB_MODE",
+        "windows",
+    )
+
+    expected_ports = {
+        "windows": 5433,
+        "docker": 5432,
+    }
+
+    expected_port = expected_ports.get(test_db_mode)
+
     if (
-        url.host not in ("127.0.0.1", "localhost")
+        expected_port is None
+        or url.host not in ("127.0.0.1", "localhost")
         or url.database != "workforceiq"
-        or url.port != 5433
+        or url.port != expected_port
     ):
         pytest.fail(
-            "Integrity tests must run against the local development database."
+            "Integrity tests must run against the "
+            "configured local development database."
         )
 
     test_engine = create_engine(

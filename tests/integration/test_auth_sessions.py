@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-
+import os
 from sqlalchemy import select
 
 from backend.app.db.session import SessionLocal
@@ -31,7 +31,19 @@ def session_context():
         }
 
         assert url.database == "workforceiq"
-        assert url.port == 5433
+
+        test_db_mode = os.getenv(
+            "WORKFORCEIQ_TEST_DB_MODE",
+            "windows",
+        )
+
+        expected_ports = {
+            "windows": 5433,
+            "docker": 5432,
+        }
+
+        assert test_db_mode in expected_ports
+        assert url.port == expected_ports[test_db_mode]
 
         try:
 

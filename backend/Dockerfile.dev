@@ -1,0 +1,17 @@
+FROM python:3.14-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+COPY requirements.txt /tmp/requirements.txt
+COPY requirements-windows.lock.txt /tmp/windows.lock.txt
+
+RUN sed '/^pywin32==/Id' /tmp/windows.lock.txt > /tmp/constraints.txt
+
+RUN python -m pip install --no-cache-dir \
+    -r /tmp/requirements.txt \
+    -c /tmp/constraints.txt
+
+CMD ["python", "--version"]
