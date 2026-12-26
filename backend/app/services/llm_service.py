@@ -1,19 +1,23 @@
-
 import logging
 from typing import TypeVar
 
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
-    SystemMessage
+    SystemMessage,
 )
 from pydantic import BaseModel
 
 from backend.app.core.config import settings
 from backend.app.core.llm import get_llm
+from backend.app.core.llm_errors import (
+    LLMErrorCategory,
+    LLMFailure,
+    classify_llm_error,
+)
 from backend.app.schemas.ai import (
     LLMResponse,
-    TokenUsage
+    TokenUsage,
 )
 
 
@@ -25,8 +29,50 @@ T = TypeVar("T", bound=BaseModel)
 class LLMServiceError(RuntimeError):
     """Raised when an LLM operation fails."""
 
+    def __init__(
+        self,
+        message: str,
+        *,
+        failure: LLMFailure | None = None,
+    ):
+
+        super().__init__(message)
+
+        self.failure = failure or LLMFailure(
+            category=LLMErrorCategory.UNKNOWN
+        )
+
 
 class LLMService:
+
+    @staticmethod
+    def _build_service_error(
+        operation: str,
+        exception: Exception,
+        message: str,
+    ) -> LLMServiceError:
+
+        failure = classify_llm_error(exception)
+
+        logger.error(
+            "LLM operation failed | "
+            "operation=%s | category=%s | "
+            "exception_type=%s | "
+            "status_code=%s | "
+            "provider_status=%s | "
+            "potentially_retryable=%s",
+            operation,
+            failure.category.value,
+            type(exception).__name__,
+            failure.status_code,
+            failure.provider_status,
+            failure.potentially_retryable,
+        )
+
+        return LLMServiceError(
+            message,
+            failure=failure,
+        )
 
     @staticmethod
     def extract_text(message: AIMessage) -> str:
@@ -49,6 +95,7 @@ class LLMService:
                 elif isinstance(block, dict):
 
                     if block.get("type") == "text":
+
                         text = block.get("text", "")
 
                         if isinstance(text, str):
@@ -61,7 +108,7 @@ class LLMService:
     def generate(
         self,
         system_prompt: str,
-        user_prompt: str
+        user_prompt: str,
     ) -> LLMResponse:
         """Generate a normalized LLM response."""
 
@@ -71,14 +118,20 @@ class LLMService:
 
             response = llm.invoke([
                 SystemMessage(content=system_prompt),
-                HumanMessage(content=user_prompt)
+                HumanMessage(content=user_prompt),
             ])
 
             content = self.extract_text(response)
 
             if not content:
+
                 raise LLMServiceError(
-                    "The model returned no text response."
+                    "The model returned no text response.",
+                    failure=LLMFailure(
+                        category=(
+                            LLMErrorCategory.INVALID_RESPONSE
+                        )
+                    ),
                 )
 
             usage = response.usage_metadata or {}
@@ -95,8 +148,8 @@ class LLMService:
                     ),
                     total_tokens=usage.get(
                         "total_tokens", 0
-                    )
-                )
+                    ),
+                ),
             )
 
         except LLMServiceError:
@@ -104,20 +157,17 @@ class LLMService:
 
         except Exception as exc:
 
-            logger.error(
-                "LLM generation failed: %s",
-                type(exc).__name__
-            )
-
-            raise LLMServiceError(
-                "Unable to generate an AI response."
+            raise self._build_service_error(
+                operation="generate",
+                exception=exc,
+                message="Unable to generate an AI response.",
             ) from exc
 
     def generate_structured(
         self,
         system_prompt: str,
         user_prompt: str,
-        schema: type[T]
+        schema: type[T],
     ) -> T:
         """Generate and validate a structured LLM response."""
 
@@ -131,7 +181,7 @@ class LLMService:
 
             response = structured_llm.invoke([
                 SystemMessage(content=system_prompt),
-                HumanMessage(content=user_prompt)
+                HumanMessage(content=user_prompt),
             ])
 
             if isinstance(response, schema):
@@ -139,15 +189,17 @@ class LLMService:
 
             return schema.model_validate(response)
 
+        except LLMServiceError:
+            raise
+
         except Exception as exc:
 
-            logger.error(
-                "Structured LLM generation failed: %s",
-                type(exc).__name__
-            )
-
-            raise LLMServiceError(
-                "Unable to generate a structured AI response."
+            raise self._build_service_error(
+                operation="generate_structured",
+                exception=exc,
+                message=(
+                    "Unable to generate a structured AI response."
+                ),
             ) from exc
 
 

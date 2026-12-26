@@ -4,7 +4,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 from backend.app.schemas.ai import AgentType, TokenUsage
-
+from backend.app.core.llm_errors import LLMFailure
 
 class AgentStatus(str, Enum):
     SUCCESS = "success"
@@ -40,4 +40,10 @@ class AgentResponse(BaseModel):
 
     usage: TokenUsage = Field(
         default_factory=TokenUsage
+    )
+
+    llm_failure: LLMFailure | None = Field(
+    default=None,
+    exclude=True,
+    repr=False,
     )

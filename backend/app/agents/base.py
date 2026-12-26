@@ -1,4 +1,3 @@
-
 import json
 import logging
 
@@ -14,6 +13,10 @@ from backend.app.core.authorization import (
     AuthorizationDenied,
 )
 from backend.app.core.llm import get_llm
+from backend.app.core.llm_errors import (
+    LLMFailure,
+    classify_llm_error,
+)
 from backend.app.schemas.ai import (
     AgentType,
     TokenUsage,
@@ -184,6 +187,7 @@ class BaseAgent:
         def build_response(
             status: AgentStatus,
             answer: str,
+            llm_failure: LLMFailure | None = None,
         ) -> AgentResponse:
 
             return AgentResponse(
@@ -193,21 +197,66 @@ class BaseAgent:
                 tools_used=executions,
                 iterations=iterations,
                 usage=usage,
+                llm_failure=llm_failure,
+            )
+
+        def build_llm_failure_response(
+            exception: Exception,
+        ) -> AgentResponse:
+
+            failure = classify_llm_error(exception)
+
+            logger.error(
+                "Agent LLM operation failed | "
+                "agent=%s | "
+                "category=%s | "
+                "exception_type=%s | "
+                "status_code=%s | "
+                "potentially_retryable=%s",
+                self.agent_type.value,
+                failure.category.value,
+                type(exception).__name__,
+                failure.status_code,
+                failure.potentially_retryable,
+            )
+
+            return build_response(
+                status=AgentStatus.FAILED,
+                answer="Unable to process your request.",
+                llm_failure=failure,
             )
 
         try:
 
-            llm = get_llm()
+            try:
 
-            bound_llm = llm.bind_tools(
-                list(self.tools.values())
-            )
+                llm = get_llm()
+
+                bound_llm = llm.bind_tools(
+                    list(self.tools.values())
+                )
+
+            except Exception as exc:
+
+                return build_llm_failure_response(
+                    exc
+                )
 
             for _ in range(self.max_iterations):
 
                 iterations += 1
 
-                response = bound_llm.invoke(messages)
+                try:
+
+                    response = bound_llm.invoke(
+                        messages
+                    )
+
+                except Exception as exc:
+
+                    return build_llm_failure_response(
+                        exc
+                    )
 
                 metadata = (
                     response.usage_metadata or {}
