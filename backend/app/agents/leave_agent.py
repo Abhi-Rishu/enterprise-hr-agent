@@ -7,7 +7,10 @@ from backend.app.agents.tools.leave_tools import (
     build_leave_tools,
 )
 from backend.app.schemas.ai import AgentType
-
+from backend.app.agents.tool_provider import (
+    ToolBackend,
+    prepare_agent_tools,
+)
 
 LEAVE_SYSTEM_PROMPT = """
 You are the Leave Agent of WorkforceIQ AI,
@@ -182,6 +185,8 @@ class LeaveAgent(BaseAgent):
     def __init__(
         self,
         context: AgentContext,
+        *,
+        tool_backend: ToolBackend = ToolBackend.DIRECT,
     ):
 
         today = date.today()
@@ -191,10 +196,18 @@ class LeaveAgent(BaseAgent):
             current_year=today.year,
         )
 
+        system_prompt, tools = prepare_agent_tools(
+            context=context,
+            agent_type=AgentType.LEAVE,
+            system_prompt=system_prompt,
+            direct_builder=build_leave_tools,
+            tool_backend=tool_backend,
+        )
+
         super().__init__(
             agent_type=AgentType.LEAVE,
             system_prompt=system_prompt,
-            tools=build_leave_tools(context),
+            tools=tools,
             max_iterations=5,
             max_tool_calls=8,
         )

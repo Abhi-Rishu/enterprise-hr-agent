@@ -23,7 +23,7 @@ from backend.app.services.llm_service import (
     LLMServiceError,
     llm_service,
 )
-
+from backend.app.agents.tool_provider import ToolBackend
 
 logger = logging.getLogger(__name__)
 
@@ -120,10 +120,11 @@ class SupervisorAgent:
     def __init__(
         self,
         context: AgentContext,
+        *,
+        tool_backend: ToolBackend = ToolBackend.DIRECT,
     ):
-
         self.context = context
-
+        self.tool_backend = ToolBackend(tool_backend)
         self.graph = self._build_graph()
 
     @staticmethod
@@ -169,7 +170,15 @@ class SupervisorAgent:
 
             agent_class = AGENT_REGISTRY[agent_type]
 
-            agent = agent_class(self.context)
+            if self.tool_backend == ToolBackend.DIRECT:
+                agent = agent_class(
+                    self.context
+                )
+            else:
+                agent = agent_class(
+                    self.context,
+                    tool_backend=self.tool_backend,
+                )
 
             result = agent.run(
                 state["query"]

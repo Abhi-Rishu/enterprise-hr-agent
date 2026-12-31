@@ -5,7 +5,10 @@ from backend.app.agents.tools.employee_tools import (
     build_employee_tools,
 )
 from backend.app.schemas.ai import AgentType
-
+from backend.app.agents.tool_provider import (
+    ToolBackend,
+    prepare_agent_tools,
+)
 
 EMPLOYEE_SYSTEM_PROMPT = """
 You are the Employee Agent of WorkforceIQ AI,
@@ -52,12 +55,22 @@ class EmployeeAgent(BaseAgent):
     def __init__(
         self,
         context: AgentContext,
+        *,
+        tool_backend: ToolBackend = ToolBackend.DIRECT,
     ):
+
+        system_prompt, tools = prepare_agent_tools(
+            context=context,
+            agent_type=AgentType.EMPLOYEE,
+            system_prompt=EMPLOYEE_SYSTEM_PROMPT,
+            direct_builder=build_employee_tools,
+            tool_backend=tool_backend,
+        )
 
         super().__init__(
             agent_type=AgentType.EMPLOYEE,
-            system_prompt=EMPLOYEE_SYSTEM_PROMPT,
-            tools=build_employee_tools(context),
+            system_prompt=system_prompt,
+            tools=tools,
             max_iterations=5,
             max_tool_calls=8,
         )

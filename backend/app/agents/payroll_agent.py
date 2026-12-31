@@ -7,7 +7,10 @@ from backend.app.agents.tools.payroll_tools import (
     build_payroll_tools,
 )
 from backend.app.schemas.ai import AgentType
-
+from backend.app.agents.tool_provider import (
+    ToolBackend,
+    prepare_agent_tools,
+)
 
 PAYROLL_SYSTEM_PROMPT = """
 You are the Payroll Agent of WorkforceIQ AI,
@@ -190,6 +193,8 @@ class PayrollAgent(BaseAgent):
     def __init__(
         self,
         context: AgentContext,
+        *,
+        tool_backend: ToolBackend = ToolBackend.DIRECT,
     ):
 
         system_prompt = (
@@ -198,10 +203,18 @@ class PayrollAgent(BaseAgent):
             )
         )
 
+        system_prompt, tools = prepare_agent_tools(
+            context=context,
+            agent_type=AgentType.PAYROLL,
+            system_prompt=system_prompt,
+            direct_builder=build_payroll_tools,
+            tool_backend=tool_backend,
+        )
+
         super().__init__(
             agent_type=AgentType.PAYROLL,
             system_prompt=system_prompt,
-            tools=build_payroll_tools(context),
+            tools=tools,
             max_iterations=5,
             max_tool_calls=8,
         )

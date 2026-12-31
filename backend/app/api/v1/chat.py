@@ -10,6 +10,7 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from backend.app.agents.context import AgentContext
+from backend.app.agents.tool_provider import ToolBackend
 
 from backend.app.api.dependencies import (
     get_current_user,
@@ -18,6 +19,7 @@ from backend.app.api.dependencies import (
 from backend.app.core.authorization import (
     AuthorizationDenied,
 )
+from backend.app.core.config import settings
 
 from backend.app.db.session import get_db
 
@@ -90,9 +92,22 @@ def chat(
             principal=principal,
         )
 
-        supervisor = SupervisorAgent(
-            context=context
+        tool_backend = ToolBackend(
+            settings.hr_tool_backend
         )
+
+        if tool_backend == ToolBackend.DIRECT:
+
+            supervisor = SupervisorAgent(
+                context=context,
+            )
+
+        else:
+
+            supervisor = SupervisorAgent(
+                context=context,
+                tool_backend=tool_backend,
+            )
 
         result = supervisor.run(
             payload.message

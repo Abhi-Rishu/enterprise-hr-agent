@@ -7,7 +7,10 @@ from backend.app.agents.tools.attendance_tools import (
     build_attendance_tools,
 )
 from backend.app.schemas.ai import AgentType
-
+from backend.app.agents.tool_provider import (
+    ToolBackend,
+    prepare_agent_tools,
+)
 
 ATTENDANCE_SYSTEM_PROMPT = """
 You are the Attendance Agent of WorkforceIQ AI,
@@ -98,6 +101,8 @@ class AttendanceAgent(BaseAgent):
     def __init__(
         self,
         context: AgentContext,
+        *,
+        tool_backend: ToolBackend = ToolBackend.DIRECT,
     ):
 
         system_prompt = (
@@ -106,10 +111,18 @@ class AttendanceAgent(BaseAgent):
             )
         )
 
+        system_prompt, tools = prepare_agent_tools(
+            context=context,
+            agent_type=AgentType.ATTENDANCE,
+            system_prompt=system_prompt,
+            direct_builder=build_attendance_tools,
+            tool_backend=tool_backend,
+        )
+
         super().__init__(
             agent_type=AgentType.ATTENDANCE,
             system_prompt=system_prompt,
-            tools=build_attendance_tools(context),
+            tools=tools,
             max_iterations=5,
             max_tool_calls=8,
         )
