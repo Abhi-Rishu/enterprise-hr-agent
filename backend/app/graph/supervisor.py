@@ -7,6 +7,9 @@ from backend.app.agents.employee_agent import EmployeeAgent
 from backend.app.agents.attendance_agent import AttendanceAgent
 from backend.app.agents.payroll_agent import PayrollAgent
 from backend.app.agents.leave_agent import LeaveAgent
+from backend.app.agents.hr_policy_agent import HRPolicyAgent
+
+from backend.app.agents.tool_provider import ToolBackend
 
 from backend.app.graph.state import SupervisorState
 
@@ -14,6 +17,7 @@ from backend.app.schemas.ai import (
     AgentType,
     IntentClassification,
 )
+
 from backend.app.schemas.supervisor import (
     SupervisorResponse,
     SupervisorStatus,
@@ -23,7 +27,7 @@ from backend.app.services.llm_service import (
     LLMServiceError,
     llm_service,
 )
-from backend.app.agents.tool_provider import ToolBackend
+
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +61,9 @@ leave status and leave statistics.
 
 HR_POLICY:
 Company policies, employee handbook,
-work-from-home rules and policy documents.
+work-from-home rules, leave entitlement policies,
+workplace guidelines, employee conduct,
+benefit policies and policy documents.
 
 REPORTING:
 Formal workforce reports, downloadable reports
@@ -85,6 +91,16 @@ Routing rules:
   to HR_POLICY when the user asks about policy
   rather than a recorded personal balance.
 
+- Route work-from-home policy questions
+  to HR_POLICY.
+
+- Route questions about company-wide rules,
+  workplace guidelines and employee handbook
+  information to HR_POLICY.
+
+- Distinguish recorded employee information
+  from general company policy information.
+
 - If a request needs multiple specialized agents,
   indicate that clarification is required and ask the
   user which subject they want to address first.
@@ -109,9 +125,14 @@ Return only the required structured classification.
 
 AGENT_REGISTRY = {
     AgentType.EMPLOYEE: EmployeeAgent,
+
     AgentType.ATTENDANCE: AttendanceAgent,
+
     AgentType.PAYROLL: PayrollAgent,
+
     AgentType.LEAVE: LeaveAgent,
+
+    AgentType.HR_POLICY: HRPolicyAgent,
 }
 
 
@@ -123,9 +144,36 @@ class SupervisorAgent:
         *,
         tool_backend: ToolBackend = ToolBackend.DIRECT,
     ):
+
         self.context = context
-        self.tool_backend = ToolBackend(tool_backend)
+
+        self.tool_backend = ToolBackend(
+            tool_backend
+        )
+
         self.graph = self._build_graph()
+
+    # ==================================================
+    # Agent availability
+    # ==================================================
+
+    def _is_agent_available(
+        self,
+        agent_type: AgentType,
+    ) -> bool:
+
+        """
+        Determine whether an agent is registered.
+
+        All currently registered specialized agents
+        support both direct and MCP tool backends.
+        """
+
+        return agent_type in AGENT_REGISTRY
+
+    # ==================================================
+    # Intent classification
+    # ==================================================
 
     @staticmethod
     def _classify(
@@ -134,7 +182,9 @@ class SupervisorAgent:
 
         classification = llm_service.generate_structured(
             system_prompt=SUPERVISOR_SYSTEM_PROMPT,
+
             user_prompt=state["query"],
+
             schema=IntentClassification,
         )
 
@@ -142,8 +192,12 @@ class SupervisorAgent:
             "classification": classification,
         }
 
-    @staticmethod
+    # ==================================================
+    # Conditional routing
+    # ==================================================
+
     def _route(
+        self,
         state: SupervisorState,
     ) -> str:
 
@@ -153,11 +207,17 @@ class SupervisorAgent:
 
             return "clarification"
 
-        if classification.agent in AGENT_REGISTRY:
+        if self._is_agent_available(
+            classification.agent
+        ):
 
             return classification.agent.value
 
         return "unsupported"
+
+    # ==================================================
+    # Specialized worker execution
+    # ==================================================
 
     def _create_worker_node(
         self,
@@ -168,15 +228,34 @@ class SupervisorAgent:
             state: SupervisorState,
         ) -> dict:
 
-            agent_class = AGENT_REGISTRY[agent_type]
+            if not self._is_agent_available(
+                agent_type
+            ):
+
+                raise RuntimeError(
+                    "Agent is unavailable for "
+                    "the configured tool backend."
+                )
+
+            agent_class = AGENT_REGISTRY[
+                agent_type
+            ]
+
+            # Direct tool execution
 
             if self.tool_backend == ToolBackend.DIRECT:
+
                 agent = agent_class(
                     self.context
                 )
+
+            # MCP tool execution
+
             else:
+
                 agent = agent_class(
                     self.context,
+
                     tool_backend=self.tool_backend,
                 )
 
@@ -194,9 +273,13 @@ class SupervisorAgent:
                 status=SupervisorStatus(
                     result.status.value
                 ),
+
                 answer=result.answer,
+
                 selected_agent=agent_type,
+
                 agent_response=result,
+
                 llm_failure=result.llm_failure,
             )
 
@@ -206,12 +289,18 @@ class SupervisorAgent:
 
         return worker
 
+    # ==================================================
+    # Clarification handling
+    # ==================================================
+
     @staticmethod
     def _clarification(
         state: SupervisorState,
     ) -> dict:
 
-        classification = state["classification"]
+        classification = state[
+            "classification"
+        ]
 
         question = (
             classification.clarification_question
@@ -223,9 +312,14 @@ class SupervisorAgent:
                 status=(
                     SupervisorStatus.CLARIFICATION_REQUIRED
                 ),
+
                 answer=question,
             )
         }
+
+    # ==================================================
+    # Unsupported request handling
+    # ==================================================
 
     @staticmethod
     def _unsupported(
@@ -239,9 +333,8 @@ class SupervisorAgent:
         if selected_agent == AgentType.HR_POLICY:
 
             answer = (
-                "The HR Policy Agent is not available yet. "
-                "I can currently help with employee records, "
-                "attendance, payroll and leave information."
+                "HR policy retrieval is not available "
+                "with the currently configured tool backend."
             )
 
         elif selected_agent == AgentType.REPORTING:
@@ -263,10 +356,16 @@ class SupervisorAgent:
         return {
             "response": SupervisorResponse(
                 status=SupervisorStatus.UNSUPPORTED,
+
                 answer=answer,
+
                 selected_agent=selected_agent,
             )
         }
+
+    # ==================================================
+    # LangGraph workflow construction
+    # ==================================================
 
     def _build_graph(self):
 
@@ -274,67 +373,111 @@ class SupervisorAgent:
             SupervisorState
         )
 
+        available_agents = [
+
+            agent_type
+
+            for agent_type in AGENT_REGISTRY
+
+            if self._is_agent_available(
+                agent_type
+            )
+        ]
+
+        # Register Supervisor node
+
         workflow.add_node(
             "supervisor",
+
             self._classify,
         )
 
+        # Register clarification node
+
         workflow.add_node(
             "clarification",
+
             self._clarification,
         )
 
+        # Register unsupported request node
+
         workflow.add_node(
             "unsupported",
+
             self._unsupported,
         )
 
-        for agent_type in AGENT_REGISTRY:
+        # Register specialized worker nodes
+
+        for agent_type in available_agents:
 
             workflow.add_node(
                 agent_type.value,
-                self._create_worker_node(agent_type),
+
+                self._create_worker_node(
+                    agent_type
+                ),
             )
+
+        # Define workflow entry point
 
         workflow.add_edge(
             START,
+
             "supervisor",
         )
 
+        # Define conditional routing destinations
+
         routing_map = {
+
             agent_type.value: agent_type.value
-            for agent_type in AGENT_REGISTRY
+
+            for agent_type in available_agents
         }
 
         routing_map.update({
             "clarification": "clarification",
+
             "unsupported": "unsupported",
         })
 
         workflow.add_conditional_edges(
             "supervisor",
+
             self._route,
+
             routing_map,
         )
 
-        for agent_type in AGENT_REGISTRY:
+        # Connect specialized workers to END
+
+        for agent_type in available_agents:
 
             workflow.add_edge(
                 agent_type.value,
+
                 END,
             )
 
         workflow.add_edge(
             "clarification",
+
             END,
         )
 
         workflow.add_edge(
             "unsupported",
+
             END,
         )
 
         return workflow.compile()
+
+    # ==================================================
+    # Public Supervisor execution interface
+    # ==================================================
 
     def run(
         self,
@@ -347,6 +490,7 @@ class SupervisorAgent:
 
             return SupervisorResponse(
                 status=SupervisorStatus.FAILED,
+
                 answer=(
                     "Please provide a valid question "
                     "of up to 4000 characters."
@@ -356,7 +500,10 @@ class SupervisorAgent:
         try:
 
             result = self.graph.invoke(
-                {"query": query},
+                {
+                    "query": query,
+                },
+
                 config={
                     "recursion_limit": 10,
                 },
@@ -373,17 +520,22 @@ class SupervisorAgent:
                 "category=%s | "
                 "status_code=%s | "
                 "potentially_retryable=%s",
+
                 failure.category.value,
+
                 failure.status_code,
+
                 failure.potentially_retryable,
             )
 
             return SupervisorResponse(
                 status=SupervisorStatus.FAILED,
+
                 answer=(
                     "Unable to process your HR request. "
                     "Please try again."
                 ),
+
                 llm_failure=failure,
             )
 
@@ -391,11 +543,13 @@ class SupervisorAgent:
 
             logger.error(
                 "Supervisor execution failed: %s",
+
                 type(exc).__name__,
             )
 
             return SupervisorResponse(
                 status=SupervisorStatus.FAILED,
+
                 answer=(
                     "Unable to process your HR request. "
                     "Please try again."

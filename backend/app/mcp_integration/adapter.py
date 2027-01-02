@@ -28,6 +28,7 @@ from backend.app.mcp_integration.client import (
     EMPLOYEE_TOOLS,
     LEAVE_TOOLS,
     PAYROLL_TOOLS,
+    POLICY_TOOLS,
     HRMCPClient,
     MCPClientError,
     MCPToolDefinition,
@@ -59,6 +60,8 @@ AGENT_TOOL_ALLOWLISTS = {
     AgentType.PAYROLL: PAYROLL_TOOLS,
 
     AgentType.LEAVE: LEAVE_TOOLS,
+
+    AgentType.HR_POLICY: POLICY_TOOLS,
 }
 
 

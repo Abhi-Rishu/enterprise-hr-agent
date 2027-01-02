@@ -32,7 +32,9 @@ from backend.app.services.attendance_service import (
 from backend.app.services.auth_service import (
     AuthenticatedPrincipal,
 )
-
+from backend.app.mcp_integration.policy_tools import (
+    register_policy_tools,
+)
 
 def create_hr_mcp_server(
     principal: AuthenticatedPrincipal,
@@ -135,8 +137,16 @@ def create_hr_mcp_server(
     )
 
     register_leave_tools(
+    server=server,
+    principal=principal,
+    )
+
+    register_policy_tools(
         server=server,
         principal=principal,
     )
 
     return server
+
+    
+    

@@ -57,6 +57,9 @@ LEAVE_TOOLS = frozenset({
     "get_employee_leave_requests",
     "get_organization_leave",
 })
+POLICY_TOOLS = frozenset({
+    "search_hr_policies",
+})
 
 
 ALL_HR_TOOLS = (
@@ -64,6 +67,7 @@ ALL_HR_TOOLS = (
     | ATTENDANCE_TOOLS
     | PAYROLL_TOOLS
     | LEAVE_TOOLS
+    | POLICY_TOOLS
 )
 
 

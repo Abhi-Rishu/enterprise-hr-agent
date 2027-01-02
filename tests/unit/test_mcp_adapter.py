@@ -264,9 +264,9 @@ def test_unsupported_agent_rejected():
     with pytest.raises(MCPClientError):
 
         build_mcp_tools(
-            principal=Mock(),
-            agent_type=AgentType.HR_POLICY,
-        )
+        principal=Mock(),
+        agent_type=AgentType.REPORTING,
+    )
 
 
 def test_employee_tool_builder():

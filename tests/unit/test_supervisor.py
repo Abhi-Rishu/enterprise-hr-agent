@@ -287,10 +287,6 @@ def test_worker_status_propagation(
     "agent_type,query",
     [
         (
-            AgentType.HR_POLICY,
-            "What is the company work-from-home policy?",
-        ),
-        (
             AgentType.REPORTING,
             "Generate a downloadable workforce report.",
         ),

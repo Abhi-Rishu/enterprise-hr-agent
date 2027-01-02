@@ -83,11 +83,28 @@ class Settings(BaseSettings):
         "direct",
         "mcp",
     ] = "direct"
+    # Gemini embedding settings
 
+    embedding_model: Literal[
+        "gemini-embedding-2"
+    ] = "gemini-embedding-2"
+
+    embedding_batch_size: int = Field(
+        default=16,
+        ge=1,
+        le=32,
+    )
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+    )
+    # RAG retrieval settings
+
+    policy_min_similarity: float = Field(
+        default=0.40,
+        ge=0.0,
+        le=1.0,
     )
 
     @property

@@ -1,0 +1,114 @@
+{
+    "organization": "Vertex",
+    "synthetic": true,
+    "documents": [
+        {
+            "policy_code": "HR-HANDBOOK",
+            "title": "Employee Handbook",
+            "version_number": 1,
+            "source_name": "hr-handbook.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "4cad88c863fcb61e9606bc71a6a11848cb0a16e57bdb80cf7d2c26b7b9ee94d9"
+        },
+        {
+            "policy_code": "HR-ATTENDANCE",
+            "title": "Attendance and Working Hours Policy",
+            "version_number": 1,
+            "source_name": "hr-attendance.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "ac1d77abd5f5459cefa967a21a1df314f00c8d0cf8c6d5fd5f8e8c4f16e6110e"
+        },
+        {
+            "policy_code": "HR-LEAVE",
+            "title": "Leave and Holiday Policy",
+            "version_number": 1,
+            "source_name": "hr-leave.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "d9c581b9c6db482384ae73047b2200bcbb7bfe8caf061749a76ff8b7ba7fe811"
+        },
+        {
+            "policy_code": "HR-WFH",
+            "title": "Work From Home Policy",
+            "version_number": 1,
+            "source_name": "hr-wfh.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "4db1ef4ceef4df3dc4bb00793b7dbcdf7fbaf342d33613cededbb8b8a6aa6bb1"
+        },
+        {
+            "policy_code": "HR-COMPENSATION",
+            "title": "Compensation and Benefits Policy",
+            "version_number": 1,
+            "source_name": "hr-compensation.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "e2b6eb1ac07f74b04134e720b21911956d97070aab94121cd63ee091000e6466"
+        },
+        {
+            "policy_code": "HR-TRAVEL",
+            "title": "Travel and Expense Reimbursement Policy",
+            "version_number": 1,
+            "source_name": "hr-travel.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "b044f1bd26d23e23ef0352fc39cefb4d36d546bc334715b38b749a7a7dd6b3e2"
+        },
+        {
+            "policy_code": "HR-CONDUCT",
+            "title": "Employee Code of Conduct",
+            "version_number": 1,
+            "source_name": "hr-conduct.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "90879a20105832dbf2562f115c06443f72792fcca5d193e0c898ffb1c9d07bed"
+        },
+        {
+            "policy_code": "HR-SECURITY",
+            "title": "Information Security Policy",
+            "version_number": 1,
+            "source_name": "hr-security.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "bfdc9d3caf2f44db0b30e9685cc11f4155d7d531991bdf06bd16f0a5fb9c242e"
+        },
+        {
+            "policy_code": "HR-RECRUITMENT",
+            "title": "Recruitment and Probation Policy",
+            "version_number": 1,
+            "source_name": "hr-recruitment.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "2bdeb5f9da95860e25f5965222c1fe5e8c2e5a54ddc5ab4e1474e10a39178316"
+        },
+        {
+            "policy_code": "HR-SEPARATION",
+            "title": "Resignation and Separation Policy",
+            "version_number": 1,
+            "source_name": "hr-separation.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "723e711b025a5bec696bffdca6b9096e6dd73c584373c911ff101e3309254c89"
+        },
+        {
+            "policy_code": "HR-PERFORMANCE",
+            "title": "Restricted HR Performance Calibration Guide",
+            "version_number": 1,
+            "source_name": "hr-performance.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:restricted",
+            "content_sha256": "9bd6c02b381cde647a6a37321659ea357ef073d5e4fc16352c1c00e7a219f380"
+        },
+        {
+            "policy_code": "HR-GRIEVANCE",
+            "title": "Workplace Grievance Policy",
+            "version_number": 1,
+            "source_name": "hr-grievance.md",
+            "effective_date": "2026-01-01",
+            "required_permission": "policy:read:general",
+            "content_sha256": "1b7db05ec0e3095deccc341cfda323d6aa0bb81ae67cd8022864ff688ccc9370"
+        }
+    ]
+}
